@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Stream Engineer & Technical Producer — Karachi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=IBM+Plex+Mono:wght@300;400;500&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ─── ROOT VARS ─────────────────────────────────────────────────────── */
+:root {
+  --black:    #050507;
+  --deep:     #0a0a0f;
+  --panel:    #0e0e16;
+  --border:   #1a1a2e;
+  --neon:     #00f5ff;
+  --purple:   #7b2fff;
+  --magenta:  #ff2dff;
+  --gold:     #f0b429;
+  --white:    #e8eaf0;
+  --muted:    #6b6e80;
+  --font-display: 'Orbitron', monospace;
+  --font-mono:    'IBM Plex Mono', monospace;
+  --font-body:    'Barlow', sans-serif;
+}
+
+/* ─── RESET & BASE ──────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  cursor: default;
+}
+::selection { background: var(--neon); color: var(--black); }
+
+/* ─── SCROLLBAR ─────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 2px; }
+
+/* ─── NOISE OVERLAY ─────────────────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 9999; opacity: .4;
+}
+
+/* ─── NAV ───────────────────────────────────────────────────────────── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.2rem 3rem;
+  background: rgba(5,5,7,.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(0,245,255,.08);
+}
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: .75rem; letter-spacing: .25em;
+  color: var(--neon);
+  text-transform: uppercase;
+}
+.nav-links { display: flex; gap: 2rem; list-style: none; }
+.nav-links a {
+  font-family: var(--font-mono); font-size: .7rem;
+  letter-spacing: .15em; color: var(--muted);
+  text-decoration: none; text-transform: uppercase;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--neon); }
+.nav-live {
+  display: flex; align-items: center; gap: .5rem;
+  font-family: var(--font-mono); font-size: .65rem;
+  color: #ff4040; letter-spacing: .2em;
+}
+.live-dot {
+  width: 6px; height: 6px; background: #ff4040; border-radius: 50%;
+  animation: blink 1.2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+/* ─── HERO ──────────────────────────────────────────────────────────── */
+#hero {
+  position: relative; min-height: 100vh;
+  display: flex; flex-direction: column;
+  justify-content: center; padding: 8rem 3rem 4rem;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 70% 50%, rgba(123,47,255,.12) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 20% 80%, rgba(0,245,255,.06) 0%, transparent 50%),
+    linear-gradient(180deg, var(--black) 0%, #080812 100%);
+}
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,245,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,245,255,.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 80% at 60% 50%, black 0%, transparent 70%);
+}
+.hero-scanlines {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 3px,
+    rgba(0,245,255,.012) 3px,
+    rgba(0,245,255,.012) 4px
+  );
+}
+
+/* Waveform canvas */
+#waveCanvas {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 200px; opacity: .4;
+}
+
+.hero-content { position: relative; z-index: 2; max-width: 900px; }
+.hero-tag {
+  font-family: var(--font-mono); font-size: .7rem;
+  letter-spacing: .3em; color: var(--neon);
+  text-transform: uppercase; margin-bottom: 1.5rem;
+  display: flex; align-items: center; gap: 1rem;
+}
+.hero-tag::before {
+  content: ''; display: block;
+  width: 40px; height: 1px; background: var(--neon);
+}
+.hero-tag::after {
+  content: ''; display: block;
+  width: 8px; height: 8px;
+  border: 1px solid var(--neon); transform: rotate(45deg);
+}
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 4.5rem);
+  font-weight: 900; line-height: 1.05;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+.h1-line1 { color: var(--white); }
+.h1-line2 {
+  background: linear-gradient(90deg, var(--neon), var(--purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero-sub {
+  font-size: 1.1rem; font-weight: 300; color: rgba(232,234,240,.6);
+  max-width: 520px; line-height: 1.7; margin-bottom: 3rem;
+}
+.hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; }
+.btn {
+  font-family: var(--font-mono); font-size: .72rem;
+  letter-spacing: .2em; text-transform: uppercase;
+  padding: .85rem 2rem; border-radius: 2px;
+  text-decoration: none; cursor: pointer;
+  transition: all .25s; border: none;
+  display: inline-flex; align-items: center; gap: .6rem;
+}
+.btn-primary {
+  background: var(--neon); color: var(--black);
+  box-shadow: 0 0 30px rgba(0,245,255,.3);
+}
+.btn-primary:hover {
+  background: white;
+  box-shadow: 0 0 50px rgba(0,245,255,.6);
+  transform: translateY(-2px);
+}
+.btn-outline {
+  background: transparent;
+  border: 1px solid rgba(0,245,255,.4);
+  color: var(--neon);
+}
+.btn-outline:hover {
+  border-color: var(--neon);
+  box-shadow: 0 0 20px rgba(0,245,255,.15);
+  transform: translateY(-2px);
+}
+
+/* Signal metrics strip */
+.hero-metrics {
+  position: absolute; right: 3rem; top: 50%;
+  transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 1.5rem;
+  z-index: 2;
+}
+.metric-card {
+  background: rgba(14,14,22,.8);
+  border: 1px solid rgba(0,245,255,.15);
+  border-left: 2px solid var(--neon);
+  padding: .8rem 1.2rem;
+  min-width: 160px;
+}
+.metric-label {
+  font-family: var(--font-mono); font-size: .55rem;
+  letter-spacing: .2em; color: var(--muted);
+  text-transform: uppercase; margin-bottom: .4rem;
+}
+.metric-value {
+  font-family: var(--font-display); font-size: 1.1rem;
+  color: var(--neon); font-weight: 700;
+}
+.metric-bar {
+  margin-top: .5rem; height: 2px;
+  background: rgba(0,245,255,.1);
+  border-radius: 1px; overflow: hidden;
+}
+.metric-fill {
+  height: 100%; background: var(--neon);
+  border-radius: 1px;
+  animation: fillPulse 2s ease-in-out infinite alternate;
+}
+@keyframes fillPulse {
+  from { opacity: .5; }
+  to   { opacity: 1; }
+}
+
+/* ─── SECTION COMMONS ───────────────────────────────────────────────── */
+section { padding: 6rem 3rem; position: relative; }
+.section-label {
+  font-family: var(--font-mono); font-size: .65rem;
+  letter-spacing: .35em; color: var(--neon);
+  text-transform: uppercase; margin-bottom: 1rem;
+  display: flex; align-items: center; gap: .8rem;
+}
+.section-label::before {
+  content: ''; width: 24px; height: 1px; background: var(--neon);
+}
+.section-title {
+  font-family: var(--font-display); font-size: clamp(1.6rem, 3vw, 2.8rem);
+  font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+  margin-bottom: 1rem; line-height: 1.1;
+}
+.section-divider {
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, var(--neon), var(--purple), transparent);
+  opacity: .2; margin-bottom: 4rem;
+}
+
+/* ─── ABOUT ─────────────────────────────────────────────────────────── */
+#about { background: var(--deep); }
+.about-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 4rem; align-items: center; max-width: 1100px;
+}
+.about-text p {
+  font-size: 1rem; line-height: 1.8; color: rgba(232,234,240,.75);
+  margin-bottom: 1.2rem;
+}
+.about-text strong { color: var(--white); font-weight: 500; }
+.about-text .highlight { color: var(--neon); }
+.about-stats {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border);
+}
+.stat-box {
+  background: var(--panel); padding: 2rem 1.5rem;
+  position: relative; overflow: hidden;
+}
+.stat-box::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--neon), transparent);
+  opacity: 0; transition: opacity .3s;
+}
+.stat-box:hover::before { opacity: 1; }
+.stat-num {
+  font-family: var(--font-display); font-size: 2.5rem;
+  font-weight: 900; color: var(--neon);
+  line-height: 1;
+}
+.stat-num span { font-size: 1.2rem; }
+.stat-desc {
+  font-family: var(--font-mono); font-size: .65rem;
+  letter-spacing: .12em; color: var(--muted);
+  text-transform: uppercase; margin-top: .4rem;
+}
+
+/* ─── PROJECTS ──────────────────────────────────────────────────────── */
+#projects { background: var(--black); }
+.projects-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+  gap: 1.5rem; max-width: 1200px;
+}
+.project-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 2.5rem;
+  position: relative; overflow: hidden;
+  transition: border-color .3s, transform .3s;
+  cursor: default;
+}
+.project-card::before {
+  content: ''; position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(123,47,255,.04), transparent);
+  opacity: 0; transition: opacity .3s;
+}
+.project-card:hover { border-color: rgba(0,245,255,.3); transform: translateY(-4px); }
+.project-card:hover::before { opacity: 1; }
+.project-card::after {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--neon), var(--purple));
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .4s ease;
+}
+.project-card:hover::after { transform: scaleX(1); }
+.project-num {
+  font-family: var(--font-mono); font-size: .6rem;
+  letter-spacing: .25em; color: var(--purple);
+  margin-bottom: .8rem;
+}
+.project-title {
+  font-family: var(--font-display); font-size: 1rem;
+  font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; margin-bottom: .4rem;
+  color: var(--white);
+}
+.project-subtitle {
+  font-size: .8rem; color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+.project-phases { display: flex; flex-direction: column; gap: .8rem; margin-bottom: 1.5rem; }
+.phase {
+  display: grid; grid-template-columns: 80px 1fr;
+  gap: .8rem; align-items: start;
+}
+.phase-label {
+  font-family: var(--font-mono); font-size: .6rem;
+  letter-spacing: .15em; color: var(--neon);
+  text-transform: uppercase; padding-top: .1rem;
+}
+.phase-text { font-size: .85rem; line-height: 1.5; color: rgba(232,234,240,.7); }
+.project-stack {
+  display: flex; flex-wrap: wrap; gap: .4rem;
+  padding-top: 1.2rem; border-top: 1px solid var(--border);
+}
+.tag {
+  font-family: var(--font-mono); font-size: .6rem;
+  letter-spacing: .1em; padding: .3rem .7rem;
+  background: rgba(0,245,255,.07);
+  border: 1px solid rgba(0,245,255,.2);
+  color: var(--neon); border-radius: 1px;
+  text-transform: uppercase;
+}
+.tag.purple {
+  background: rgba(123,47,255,.1);
+  border-color: rgba(123,47,255,.3);
+  color: #a97aff;
+}
+
+/* ─── SKILLS ────────────────────────────────────────────────────────── */
+#skills { background: var(--deep); }
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border);
+  max-width: 1100px;
+}
+.skill-card {
+  background: var(--panel); padding: 2rem 1.8rem;
+  position: relative; overflow: hidden;
+  transition: background .3s;
+}
+.skill-card:hover { background: #111120; }
+.skill-icon {
+  font-size: 1.8rem; margin-bottom: 1rem;
+  display: block;
+}
+.skill-name {
+  font-family: var(--font-display); font-size: .78rem;
+  font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--white);
+  margin-bottom: .6rem;
+}
+.skill-desc { font-size: .82rem; color: var(--muted); line-height: 1.6; }
+.skill-meter {
+  margin-top: 1.2rem; height: 1px;
+  background: rgba(255,255,255,.06);
+}
+.skill-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--neon), var(--purple));
+  transition: width 1s ease;
+}
+.skill-card:hover .skill-meter-fill {
+  box-shadow: 0 0 8px var(--neon);
+}
+
+/* ─── SERVICES ──────────────────────────────────────────────────────── */
+#services { background: var(--black); }
+.services-list { max-width: 900px; }
+.service-row {
+  display: grid; grid-template-columns: 60px 1fr auto;
+  align-items: center; gap: 2rem;
+  padding: 1.8rem 0;
+  border-bottom: 1px solid var(--border);
+  transition: all .2s; cursor: default;
+}
+.service-row:first-child { border-top: 1px solid var(--border); }
+.service-row:hover { padding-left: 1rem; }
+.service-row:hover .service-num { color: var(--neon); }
+.service-num {
+  font-family: var(--font-display); font-size: .7rem;
+  color: var(--border); letter-spacing: .1em;
+  transition: color .2s;
+}
+.service-name {
+  font-family: var(--font-body); font-weight: 500;
+  font-size: 1.05rem; color: var(--white);
+}
+.service-sub { font-size: .82rem; color: var(--muted); margin-top: .2rem; }
+.service-arrow {
+  font-size: 1rem; color: var(--border);
+  transition: color .2s, transform .2s;
+}
+.service-row:hover .service-arrow { color: var(--neon); transform: translateX(4px); }
+
+/* ─── TOOLS ─────────────────────────────────────────────────────────── */
+#tools { background: var(--deep); }
+.tools-grid {
+  display: flex; flex-wrap: wrap; gap: 1rem;
+  max-width: 1000px;
+}
+.tool-pill {
+  display: flex; align-items: center; gap: .7rem;
+  padding: .8rem 1.4rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-family: var(--font-mono); font-size: .72rem;
+  letter-spacing: .12em; color: var(--white);
+  text-transform: uppercase;
+  transition: all .25s;
+}
+.tool-pill:hover {
+  border-color: rgba(0,245,255,.4);
+  color: var(--neon);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px rgba(0,245,255,.08);
+}
+.tool-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--neon); flex-shrink: 0;
+}
+.tool-dot.purple { background: var(--purple); }
+
+/* ─── TESTIMONIALS ──────────────────────────────────────────────────── */
+#testimonials { background: var(--black); }
+.testi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem; max-width: 1100px;
+}
+.testi-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 2rem;
+  position: relative;
+}
+.testi-card::before {
+  content: '"'; position: absolute;
+  top: 1rem; right: 1.5rem;
+  font-family: var(--font-display);
+  font-size: 4rem; color: rgba(0,245,255,.08);
+  line-height: 1;
+}
+.testi-quote {
+  font-size: .92rem; line-height: 1.7;
+  color: rgba(232,234,240,.75);
+  margin-bottom: 1.5rem;
+  font-style: italic;
+}
+.testi-author {
+  display: flex; align-items: center; gap: .8rem;
+}
+.testi-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--purple), var(--neon));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: .7rem;
+  color: var(--black); font-weight: 700;
+}
+.testi-name {
+  font-family: var(--font-body); font-weight: 500;
+  font-size: .9rem;
+}
+.testi-org { font-size: .75rem; color: var(--muted); font-family: var(--font-mono); }
+
+/* ─── CONTACT ───────────────────────────────────────────────────────── */
+#contact {
+  background: var(--deep);
+  text-align: center;
+}
+.contact-tagline {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; margin-bottom: .6rem;
+  color: var(--white);
+}
+.contact-tagline span {
+  background: linear-gradient(90deg, var(--neon), var(--purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.contact-sub {
+  font-family: var(--font-mono); font-size: .72rem;
+  letter-spacing: .2em; color: var(--muted);
+  text-transform: uppercase; margin-bottom: 3rem;
+}
+.contact-links {
+  display: flex; justify-content: center;
+  flex-wrap: wrap; gap: 1.2rem; margin-bottom: 4rem;
+}
+.contact-link {
+  display: flex; align-items: center; gap: .7rem;
+  padding: .9rem 1.8rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--white);
+  font-family: var(--font-mono); font-size: .72rem;
+  letter-spacing: .15em; text-decoration: none;
+  text-transform: uppercase;
+  transition: all .25s;
+}
+.contact-link:hover {
+  border-color: var(--neon); color: var(--neon);
+  box-shadow: 0 0 24px rgba(0,245,255,.1);
+}
+.contact-link svg { width: 16px; height: 16px; }
+
+/* ─── FOOTER ────────────────────────────────────────────────────────── */
+footer {
+  background: var(--black);
+  border-top: 1px solid var(--border);
+  padding: 2rem 3rem;
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 1rem;
+}
+.footer-logo {
+  font-family: var(--font-display); font-size: .65rem;
+  letter-spacing: .3em; color: var(--muted);
+  text-transform: uppercase;
+}
+.footer-copy {
+  font-family: var(--font-mono); font-size: .6rem;
+  color: var(--muted); letter-spacing: .1em;
+}
+
+/* ─── BITRATE GRAPH ─────────────────────────────────────────────────── */
+.bitrate-wrap {
+  position: relative; margin: 3rem 0;
+  background: var(--panel); border: 1px solid var(--border);
+  padding: 1.5rem; max-width: 600px;
+}
+.bitrate-label {
+  font-family: var(--font-mono); font-size: .6rem;
+  letter-spacing: .2em; color: var(--neon);
+  text-transform: uppercase; margin-bottom: .8rem;
+  display: flex; justify-content: space-between;
+}
+#bitrateCanvas { width: 100%; height: 80px; display: block; }
+
+/* ─── ANIMATIONS ────────────────────────────────────────────────────── */
+.fade-up {
+  opacity: 0; transform: translateY(30px);
+  transition: opacity .7s ease, transform .7s ease;
+}
+.fade-up.visible { opacity: 1; transform: translateY(0); }
+
+/* ─── SIGNAL OVERLAY ELEMENT ────────────────────────────────────────── */
+.signal-frame {
+  position: absolute; top: 1rem; right: 1rem;
+  font-family: var(--font-mono); font-size: .55rem;
+  color: rgba(0,245,255,.4); letter-spacing: .15em;
+  text-transform: uppercase;
+  display: flex; flex-direction: column; gap: .2rem;
+  align-items: flex-end;
+}
+
+/* ─── BROADCAST EXPERIENCE ──────────────────────────────────────────── */
+#broadcast { background: var(--black); }
+
+.broadcast-summary {
+  display: flex; flex-wrap: wrap; gap: 1px;
+  background: var(--border); border: 1px solid var(--border);
+  max-width: 1100px; margin-bottom: 3rem;
+}
+.bsum-box {
+  background: var(--panel); padding: 1.6rem 2rem;
+  flex: 1; min-width: 160px;
+  position: relative; overflow: hidden;
+}
+.bsum-box::after {
+  content: ''; position: absolute;
+  bottom: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--neon), var(--purple));
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .4s;
+}
+.bsum-box:hover::after { transform: scaleX(1); }
+.bsum-val {
+  font-family: var(--font-display); font-size: 1.8rem;
+  font-weight: 900; color: var(--neon); line-height: 1;
+}
+.bsum-val span { font-size: .9rem; }
+.bsum-lbl {
+  font-family: var(--font-mono); font-size: .58rem;
+  letter-spacing: .18em; color: var(--muted);
+  text-transform: uppercase; margin-top: .4rem;
+}
+
+/* Filter tabs */
+.broadcast-filters {
+  display: flex; flex-wrap: wrap; gap: .5rem;
+  margin-bottom: 2rem;
+}
+.filter-btn {
+  font-family: var(--font-mono); font-size: .62rem;
+  letter-spacing: .15em; text-transform: uppercase;
+  padding: .45rem 1rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer;
+  transition: all .2s; border-radius: 1px;
+}
+.filter-btn:hover, .filter-btn.active {
+  border-color: var(--neon); color: var(--neon);
+  background: rgba(0,245,255,.06);
+}
+
+/* Client grid */
+.broadcast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.5rem; max-width: 1200px;
+}
+.client-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  position: relative; overflow: hidden;
+  transition: border-color .25s, transform .25s;
+}
+.client-panel:hover { border-color: rgba(0,245,255,.25); transform: translateY(-3px); }
+.client-panel[data-type="finals"] { --accent: #f0b429; }
+.client-panel[data-type="arena"]  { --accent: #00f5ff; }
+.client-panel[data-type="studio"] { --accent: #7b2fff; }
+.client-panel[data-type="remote"] { --accent: #ff2dff; }
+
+.client-header {
+  padding: 1.4rem 1.6rem 1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: flex-start;
+  position: relative;
+}
+.client-header::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: var(--accent, var(--neon));
+}
+.client-name {
+  font-family: var(--font-display); font-size: .82rem;
+  font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--white);
+}
+.client-role {
+  font-family: var(--font-mono); font-size: .58rem;
+  color: var(--muted); letter-spacing: .12em;
+  text-transform: uppercase; margin-top: .25rem;
+}
+.client-hours {
+  font-family: var(--font-display); font-size: 1.3rem;
+  font-weight: 900; color: var(--accent, var(--neon));
+  text-align: right; white-space: nowrap;
+}
+.client-hours span {
+  display: block; font-family: var(--font-mono);
+  font-size: .52rem; font-weight: 400;
+  color: var(--muted); letter-spacing: .15em;
+  text-transform: uppercase; margin-top: .1rem;
+}
+
+.client-body { padding: 1.2rem 1.6rem 1.4rem; }
+.client-games {
+  display: flex; flex-wrap: wrap; gap: .35rem;
+  margin-bottom: 1rem;
+}
+.game-tag {
+  font-family: var(--font-mono); font-size: .55rem;
+  letter-spacing: .1em; padding: .25rem .6rem;
+  border: 1px solid rgba(255,255,255,.08);
+  color: rgba(232,234,240,.5);
+  text-transform: uppercase; border-radius: 1px;
+}
+.game-tag.highlight-tag {
+  border-color: var(--accent, var(--neon));
+  color: var(--accent, var(--neon));
+  background: rgba(0,245,255,.05);
+}
+
+.client-events {
+  display: flex; flex-direction: column; gap: .3rem;
+  max-height: 130px; overflow-y: auto;
+  padding-right: .3rem;
+}
+.client-events::-webkit-scrollbar { width: 2px; }
+.client-events::-webkit-scrollbar-thumb { background: var(--accent, var(--neon)); }
+
+.event-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1rem; padding: .2rem 0;
+  border-bottom: 1px solid rgba(255,255,255,.03);
+}
+.event-row:last-child { border-bottom: none; }
+.event-name {
+  font-size: .75rem; color: rgba(232,234,240,.6);
+  white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; max-width: 240px;
+}
+.event-name a {
+  color: inherit; text-decoration: none;
+  transition: color .15s;
+}
+.event-name a:hover { color: var(--accent, var(--neon)); }
+.event-dur {
+  font-family: var(--font-mono); font-size: .62rem;
+  color: var(--muted); white-space: nowrap; flex-shrink: 0;
+}
+.event-count-bar {
+  margin-top: .8rem; display: flex; align-items: center; gap: .8rem;
+}
+.event-count-label {
+  font-family: var(--font-mono); font-size: .55rem;
+  color: var(--muted); letter-spacing: .1em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.event-bar-track {
+  flex: 1; height: 2px;
+  background: rgba(255,255,255,.06); border-radius: 1px; overflow: hidden;
+}
+.event-bar-fill {
+  height: 100%;
+  background: var(--accent, var(--neon));
+  border-radius: 1px;
+}
+
+/* Panel hidden state for filter */
+.client-panel.hidden {
+  display: none;
+}
+
+/* ─── VOD STREAM LOG ────────────────────────────────────────────────── */
+#streamlog { background: var(--deep); }
+
+.streamlog-header-row {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 1rem; margin-bottom: 2.5rem;
+}
+.streamlog-totals {
+  display: flex; gap: 2rem; flex-wrap: wrap;
+}
+.stotal {
+  font-family: var(--font-mono); font-size: .65rem;
+  letter-spacing: .15em; text-transform: uppercase;
+  color: var(--muted);
+}
+.stotal strong {
+  display: block; font-family: var(--font-display);
+  font-size: 1.3rem; color: var(--neon);
+  letter-spacing: 0; margin-bottom: .15rem;
+}
+
+/* Accordion list */
+.client-accordion { max-width: 1100px; display: flex; flex-direction: column; gap: .6rem; }
+
+.acc-item {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: border-color .25s;
+}
+.acc-item.open { border-color: rgba(0,245,255,.25); }
+
+.acc-trigger {
+  width: 100%; display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center; gap: 1.5rem;
+  padding: 1.3rem 1.8rem;
+  background: none; border: none; cursor: pointer;
+  text-align: left; position: relative;
+  transition: background .2s;
+}
+.acc-trigger:hover { background: rgba(0,245,255,.03); }
+.acc-trigger::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; bottom: 0; width: 3px;
+  background: var(--acc-color, var(--neon));
+  opacity: 0; transition: opacity .25s;
+}
+.acc-item.open .acc-trigger::before { opacity: 1; }
+
+.acc-client-info { display: flex; flex-direction: column; gap: .25rem; }
+.acc-client-name {
+  font-family: var(--font-display); font-size: .88rem;
+  font-weight: 700; text-transform: uppercase;
+  letter-spacing: .07em; color: var(--white);
+}
+.acc-client-meta {
+  font-family: var(--font-mono); font-size: .6rem;
+  letter-spacing: .12em; color: var(--muted);
+  text-transform: uppercase;
+  display: flex; align-items: center; gap: .7rem;
+}
+.acc-game-pill {
+  padding: .15rem .5rem;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 1px; color: rgba(232,234,240,.5);
+  font-size: .55rem;
+}
+
+.acc-hours-badge {
+  font-family: var(--font-display); font-size: 1.1rem;
+  font-weight: 900; color: var(--acc-color, var(--neon));
+  white-space: nowrap;
+}
+.acc-hours-badge small {
+  font-family: var(--font-mono); font-size: .5rem;
+  font-weight: 400; color: var(--muted);
+  display: block; letter-spacing: .15em;
+  text-transform: uppercase; margin-top: .05rem;
+  text-align: right;
+}
+
+.acc-chevron {
+  width: 20px; height: 20px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); transition: transform .3s, color .25s;
+}
+.acc-item.open .acc-chevron { transform: rotate(180deg); color: var(--neon); }
+.acc-chevron svg { width: 14px; height: 14px; }
+
+/* VOD Grid */
+.acc-body {
+  max-height: 0; overflow: hidden;
+  transition: max-height .45s cubic-bezier(.4,0,.2,1);
+}
+.acc-item.open .acc-body { max-height: 2000px; }
+
+.acc-inner {
+  padding: 0 1.8rem 1.8rem;
+  border-top: 1px solid var(--border);
+}
+.acc-inner-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1rem 0 1.2rem;
+  font-family: var(--font-mono); font-size: .6rem;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--muted);
+}
+
+.vod-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.vod-card {
+  background: var(--black);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: border-color .2s, transform .2s;
+  text-decoration: none; color: inherit;
+  display: flex; flex-direction: column;
+}
+.vod-card:hover {
+  border-color: var(--acc-color, var(--neon));
+  transform: translateY(-3px);
+}
+
+.vod-thumb-wrap {
+  position: relative; aspect-ratio: 16/9;
+  overflow: hidden; background: #0a0a12;
+}
+.vod-thumb {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+  transition: transform .35s, opacity .3s;
+  opacity: .85;
+}
+.vod-card:hover .vod-thumb { transform: scale(1.04); opacity: 1; }
+
+.vod-play-overlay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.3);
+  opacity: 0; transition: opacity .2s;
+}
+.vod-card:hover .vod-play-overlay { opacity: 1; }
+.vod-play-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(0,245,255,.9);
+  display: flex; align-items: center; justify-content: center;
+}
+.vod-play-btn svg { width: 14px; height: 14px; fill: #050507; margin-left: 2px; }
+
+.vod-dur-badge {
+  position: absolute; bottom: .4rem; right: .4rem;
+  background: rgba(5,5,7,.85);
+  font-family: var(--font-mono); font-size: .58rem;
+  color: var(--white); padding: .15rem .45rem;
+  letter-spacing: .05em; border-radius: 1px;
+}
+
+.vod-info { padding: .7rem .8rem .9rem; flex: 1; }
+.vod-title {
+  font-size: .78rem; line-height: 1.4;
+  color: rgba(232,234,240,.8);
+  display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.vod-card:hover .vod-title { color: var(--white); }
+.vod-label {
+  font-family: var(--font-mono); font-size: .55rem;
+  letter-spacing: .1em; color: var(--muted);
+  text-transform: uppercase; margin-top: .4rem;
+}
+
+/* thumb fallback shimmer */
+.vod-thumb-wrap.no-thumb {
+  display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(0,245,255,.03) 0px, rgba(0,245,255,.03) 1px,
+    transparent 1px, transparent 12px
+  );
+}
+.no-thumb-icon { font-size: 1.5rem; opacity: .25; }
+
+/* ─── RESPONSIVE ────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  nav { padding: 1rem 1.5rem; }
+  .nav-links { display: none; }
+  section { padding: 5rem 1.5rem; }
+  #hero { padding: 7rem 1.5rem 3rem; }
+  .hero-metrics { display: none; }
+  .about-grid { grid-template-columns: 1fr; gap: 3rem; }
+  .projects-grid { grid-template-columns: 1fr; }
+  footer { flex-direction: column; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── NAV ─────────────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">ViderGG // Production</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#broadcast">Broadcast Log</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-live">
+    <span class="live-dot"></span>
+    BROADCAST READY
+  </div>
+</nav>
+
+<!-- ── HERO ────────────────────────────────────────────────────────── -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-scanlines"></div>
+  <canvas id="waveCanvas"></canvas>
+
+  <div class="hero-content">
+    <div class="hero-tag">Karachi, Pakistan &nbsp;·&nbsp; Est. 2018</div>
+    <h1>
+      <div class="h1-line1">Live Stream Engineer</div>
+      <div class="h1-line2">&amp; Technical Producer</div>
+    </h1>
+    <p class="hero-sub">
+      Building scalable, broadcast-grade streaming systems for esports and enterprise.
+      From ICC World Cup pipelines to 360Hz esports arenas — precision at every frame.
+    </p>
+    <div class="hero-btns">
+      <a href="#projects" class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        View Work
+      </a>
+      <a href="#contact" class="btn btn-outline">Contact</a>
+    </div>
+  </div>
+
+  <!-- Live signal metrics -->
+  <div class="hero-metrics">
+    <div class="metric-card">
+      <div class="metric-label">Uptime SLA</div>
+      <div class="metric-value">99.98%</div>
+      <div class="metric-bar"><div class="metric-fill" style="width:99.98%"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Stream Latency</div>
+      <div class="metric-value">0.8<span>s</span></div>
+      <div class="metric-bar"><div class="metric-fill" style="width:80%"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Broadcast Hours</div>
+      <div class="metric-value">483<span>h</span></div>
+      <div class="metric-bar"><div class="metric-fill" style="width:95%"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ABOUT ────────────────────────────────────────────────────────── -->
+<section id="about">
+  <div class="section-label">About</div>
+  <div class="section-title">Engineering the Signal.<br>From Source to Screen.</div>
+  <div class="section-divider"></div>
+
+  <div class="about-grid fade-up">
+    <div class="about-text">
+      <p>
+        With <strong>7+ years</strong> at the intersection of live production and technical engineering,
+        I've architected broadcast infrastructure that performs when it matters most — in front of
+        millions. My work spans <span class="highlight">ICC Cricket World Cup 2023</span> delivery
+        pipelines to Pakistan's premier esports stages.
+      </p>
+      <p>
+        I operate across both worlds: the disciplined precision of <strong>enterprise broadcast</strong>
+        and the high-octane intensity of <strong>competitive gaming production</strong>. Whether it's
+        multi-platform ad-insertion workflows or a 16-team CS2 LAN event, I build systems that don't fail.
+      </p>
+      <p>
+        As founder of <span class="highlight">Arcadium by ViderGG</span> and a leadership role at
+        <strong>Vider Media</strong>, I combine technical depth with strategic thinking — designing
+        infrastructure, leading teams, and raising the bar for live production in Pakistan.
+      </p>
+    </div>
+
+    <div class="about-stats">
+      <div class="stat-box">
+        <div class="stat-num">483<span>h</span></div>
+        <div class="stat-desc">Broadcast Hours Logged</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">13<span>+</span></div>
+        <div class="stat-desc">Global Clients</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">4K</div>
+        <div class="stat-desc">Max Output Resolution</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">6</div>
+        <div class="stat-desc">Esports Titles Produced</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live bitrate readout -->
+  <div class="bitrate-wrap fade-up">
+    <div class="bitrate-label">
+      <span>Live Bitrate Monitor — SRT Pipeline Simulation</span>
+      <span id="bitrateVal">8,214 kbps</span>
+    </div>
+    <canvas id="bitrateCanvas"></canvas>
+  </div>
+</section>
+
+<!-- ── PROJECTS ─────────────────────────────────────────────────────── -->
+<section id="projects">
+  <div class="section-label">Case Studies</div>
+  <div class="section-title">Key Productions</div>
+  <div class="section-divider"></div>
+
+  <div class="projects-grid">
+
+    <!-- ICC Cricket -->
+    <div class="project-card fade-up">
+      <div class="signal-frame">
+        <span>SIG OK</span><span>●</span>
+      </div>
+      <div class="project-num">PROJECT / 001</div>
+      <div class="project-title">ICC Cricket World Cup 2023</div>
+      <div class="project-subtitle">Multi-Platform Broadcast Delivery · India</div>
+      <div class="project-phases">
+        <div class="phase">
+          <div class="phase-label">Problem</div>
+          <div class="phase-text">Deliver live match feeds to Tamasha, ARY, and multiple OTT platforms simultaneously with zero frame-drop tolerance and sub-second latency requirements.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-label">Solution</div>
+          <div class="phase-text">Engineered an SRT-over-multi-ISP pipeline with redundant failover routing via MikroTik, AWS MediaConnect ingest, and SCTE-35 ad-marker injection.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-label">Outcome</div>
+          <div class="phase-text">99.97% uptime across all matches. Zero broadcast interruptions. Concurrent delivery to 4 platforms at 1080p60.</div>
+        </div>
+      </div>
+      <div class="project-stack">
+        <span class="tag">AWS MediaConnect</span>
+        <span class="tag">SRT</span>
+        <span class="tag">MikroTik</span>
+        <span class="tag">SCTE-35</span>
+        <span class="tag purple">Multi-ISP Failover</span>
+      </div>
+    </div>
+
+    <!-- CTRL POINT -->
+    <div class="project-card fade-up">
+      <div class="signal-frame">
+        <span>LAN ACTIVE</span><span>●</span>
+      </div>
+      <div class="project-num">PROJECT / 002</div>
+      <div class="project-title">CTRL POINT — CS2 LAN Event</div>
+      <div class="project-subtitle">Studio Esports Production · Karachi</div>
+      <div class="project-phases">
+        <div class="phase">
+          <div class="phase-label">Problem</div>
+          <div class="phase-text">Produce a professional broadcast-quality CS2 LAN tournament with multi-camera coverage, observer control, and live stream delivery on a compressed timeline.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-label">Solution</div>
+          <div class="phase-text">Built a vMix production switcher setup with 6-camera multi-cam, NDI feeds from gaming stations, custom esports graphics overlays, and dedicated stream encoding nodes.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-label">Outcome</div>
+          <div class="phase-text">Peak concurrent viewership of 14,000+. Zero production drops across 12 hours of live airtime. Full VOD archive delivered same day.</div>
+        </div>
+      </div>
+      <div class="project-stack">
+        <span class="tag">vMix</span>
+        <span class="tag">NDI</span>
+        <span class="tag">Blackmagic ATEM</span>
+        <span class="tag purple">CS2</span>
+        <span class="tag purple">Multi-Cam</span>
+      </div>
+    </div>
+
+    <!-- Arcadium -->
+    <div class="project-card fade-up">
+      <div class="signal-frame">
+        <span>360HZ</span><span>●</span>
+      </div>
+      <div class="project-num">PROJECT / 003</div>
+      <div class="project-title">Arcadium by ViderGG</div>
+      <div class="project-subtitle">Premium Esports Café Infrastructure · Karachi</div>
+      <div class="project-phases">
+        <div class="phase">
+          <div class="phase-label">Problem</div>
+          <div class="phase-text">Design a premium gaming venue with competitive-grade hardware, zero-latency networking, and the ability to host live-streamed tournaments in-house.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-label">Solution</div>
+          <div class="phase-text">Deployed 360Hz ASUS ROG setups with RTX 4080 rigs, LANCache game update infrastructure, MikroTik multi-ISP aggregation (300+ Mbps dedicated), and integrated broadcast station.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-label">Outcome</div>
+          <div class="phase-text">Karachi's highest-spec esports venue. Sub-1ms local LAN. Capable of hosting 32-player events with simultaneous live broadcast.</div>
+        </div>
+      </div>
+      <div class="project-stack">
+        <span class="tag">MikroTik</span>
+        <span class="tag">LANCache</span>
+        <span class="tag purple">RTX 4080</span>
+        <span class="tag purple">360Hz</span>
+        <span class="tag">Network Design</span>
+      </div>
+    </div>
+
+    <!-- Remote Production -->
+    <div class="project-card fade-up">
+      <div class="signal-frame">
+        <span>CLOUD OK</span><span>●</span>
+      </div>
+      <div class="project-num">PROJECT / 004</div>
+      <div class="project-title">Remote Production Systems</div>
+      <div class="project-subtitle">AWS Cloud GPU · Enterprise Workflows</div>
+      <div class="project-phases">
+        <div class="phase">
+          <div class="phase-label">Problem</div>
+          <div class="phase-text">Enable full production-quality live encoding and switching from geographically distributed locations without on-site hardware investment.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-label">Solution</div>
+          <div class="phase-text">Architected cloud GPU streaming using AWS G4/G5 instances running vMix, with SRT ingest from remote camera operators, MediaConnect distribution, and secure VPN control plane.</div>
+        </div>
+        <div class="phase">
+          <div class="phase-label">Outcome</div>
+          <div class="phase-text">Reduced on-site crew by 60%. Full 1080p60 production from cloud. Cost-optimised at $0.90/hr vs $8K+ mobile unit rental.</div>
+        </div>
+      </div>
+      <div class="project-stack">
+        <span class="tag">AWS G4/G5</span>
+        <span class="tag">AWS MediaConnect</span>
+        <span class="tag">SRT</span>
+        <span class="tag purple">vMix Cloud</span>
+        <span class="tag purple">GPU Streaming</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── BROADCAST EXPERIENCE ─────────────────────────────────────────── -->
+<section id="broadcast">
+  <div class="section-label">Live Production Log</div>
+  <div class="section-title">Broadcast Experience</div>
+  <div class="section-divider"></div>
+
+  <!-- Summary bar -->
+  <div class="broadcast-summary fade-up">
+    <div class="bsum-box">
+      <div class="bsum-val">483<span>h</span></div>
+      <div class="bsum-lbl">Total Broadcast Hours</div>
+    </div>
+    <div class="bsum-box">
+      <div class="bsum-val">13</div>
+      <div class="bsum-lbl">Clients / Orgs</div>
+    </div>
+    <div class="bsum-box">
+      <div class="bsum-val">130<span>+</span></div>
+      <div class="bsum-lbl">Broadcast Sessions</div>
+    </div>
+    <div class="bsum-box">
+      <div class="bsum-val">6</div>
+      <div class="bsum-lbl">Esports Titles</div>
+    </div>
+    <div class="bsum-box">
+      <div class="bsum-val">4</div>
+      <div class="bsum-lbl">Continents Covered</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="broadcast-filters fade-up">
+    <button class="filter-btn active" data-filter="all">All Clients</button>
+    <button class="filter-btn" data-filter="cs2">CS2 / CS:GO</button>
+    <button class="filter-btn" data-filter="pubg">PUBG</button>
+    <button class="filter-btn" data-filter="freefire">Free Fire</button>
+    <button class="filter-btn" data-filter="valorant">Valorant</button>
+    <button class="filter-btn" data-filter="r6">Rainbow 6</button>
+    <button class="filter-btn" data-filter="other">Other</button>
+  </div>
+
+  <!-- Client panels -->
+  <div class="broadcast-grid fade-up">
+
+    <!-- Garena -->
+    <div class="client-panel" data-type="remote" data-games="freefire">
+      <div class="client-header">
+        <div>
+          <div class="client-name">Garena</div>
+          <div class="client-role">EIC — In-game Director</div>
+        </div>
+        <div class="client-hours">243:13<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">Free Fire</span>
+          <span class="game-tag">FFPL IV · FFPL III · FFPL II</span>
+          <span class="game-tag">Asia Championship</span>
+          <span class="game-tag">World Series 2022</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/9jre-LHsU3s" target="_blank">FFPL IV Grand Final</a></span><span class="event-dur">5:12:20</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/z1-fIuSdTt4" target="_blank">Free Fire World Series 2022 — Finals</a></span><span class="event-dur">4:20:35</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/AgHeWAg_lNQ" target="_blank">Free Fire Asia Championship — Finals</a></span><span class="event-dur">4:23:15</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/6txHid0DBQg" target="_blank">FFSS Grand Final — Soobai Series</a></span><span class="event-dur">4:57:50</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/xszoBsj3qWw" target="_blank">Bigo FFPL II Grand Final</a></span><span class="event-dur">4:38:53</span></div>
+          <div class="event-row"><span class="event-name">+ 40 additional broadcast sessions</span><span class="event-dur">~220h</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">45+ Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:100%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vidermedia / Ubisoft -->
+    <div class="client-panel" data-type="remote" data-games="r6">
+      <div class="client-header">
+        <div>
+          <div class="client-name">Vidermedia / Ubisoft</div>
+          <div class="client-role">Producer — Arabic Broadcast</div>
+        </div>
+        <div class="client-hours">68:05<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">Rainbow 6 Siege</span>
+          <span class="game-tag">RE:L0:AD 2025</span>
+          <span class="game-tag">Arabic Commentary</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://bit.ly/blastreloadday1" target="_blank">RE:L0:AD 2025 — Day 1 Group Stage</a></span><span class="event-dur">8:20:53</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://bit.ly/blastreloadday2" target="_blank">RE:L0:AD 2025 — Day 2 Group Stage</a></span><span class="event-dur">8:42:20</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://bit.ly/blastreloadday3" target="_blank">RE:L0:AD 2025 — Day 3 Group Stage</a></span><span class="event-dur">9:14:48</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://bit.ly/blastreloadday4" target="_blank">RE:L0:AD 2025 — Day 4 Group Stage</a></span><span class="event-dur">7:53:58</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://bit.ly/blastreloadday5" target="_blank">RE:L0:AD 2025 — Day 5 Group Stage</a></span><span class="event-dur">7:54:34</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://bit.ly/blastreloadday6" target="_blank">RE:L0:AD 2025 — Day 6 Playoffs</a></span><span class="event-dur">12:47:26</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://bit.ly/blastreloadday7" target="_blank">RE:L0:AD 2025 — Day 7 Playoffs</a></span><span class="event-dur">6:48:22</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://bit.ly/blastreloadday8" target="_blank">RE:L0:AD 2025 — Day 8 Playoffs</a></span><span class="event-dur">6:23:31</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">8 Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:28%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- myco.io -->
+    <div class="client-panel" data-type="arena" data-games="cs2">
+      <div class="client-header">
+        <div>
+          <div class="client-name">myco.io</div>
+          <div class="client-role">Producer</div>
+        </div>
+        <div class="client-hours">24:11<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">CS2</span>
+          <span class="game-tag">YaLLa Compass Qatar 2025</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/fx50YorHk6k" target="_blank">YaLLa Compass Qatar — Grand Final</a></span><span class="event-dur">10:33:08</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/Pt-ip5Jez8w" target="_blank">YaLLa Compass Qatar — Semi-Final BO3</a></span><span class="event-dur">5:58:53</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/TeSH_TM49tE" target="_blank">YaLLa Compass Qatar — Group Stage</a></span><span class="event-dur">4:22:33</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/3QzBHKg2IEs" target="_blank">YaLLa Compass Qatar — Group Stage</a></span><span class="event-dur">3:17:18</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">4 Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:10%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- thepubgconsoleleague -->
+    <div class="client-panel" data-type="remote" data-games="pubg">
+      <div class="client-header">
+        <div>
+          <div class="client-name">PUBG Console League</div>
+          <div class="client-role">In-game Director</div>
+        </div>
+        <div class="client-hours">18:24<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">PUBG</span>
+          <span class="game-tag">PCL European Cup</span>
+          <span class="game-tag">PCL Americas Cup</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/xL0vRX6TVe0" target="_blank">PCL European Cup — Day 1 Qualifiers</a></span><span class="event-dur">3:54:21</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/RmSTiNy3tPQ" target="_blank">PCL European Cup — Day 1 Qualifiers 2</a></span><span class="event-dur">4:34:24</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/UlOD-eQ3uMU" target="_blank">PCL European Cup — Day 2 Qualifiers</a></span><span class="event-dur">2:01:08</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/t-PC7XvOjrg" target="_blank">PCL Americas Cup — Day 1 Qualifiers</a></span><span class="event-dur">4:32:44</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/jRt_C3uII2g" target="_blank">PCL Americas Cup — Day 2 Qualifiers</a></span><span class="event-dur">3:22:20</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">5 Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:8%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GameBird PUBGM -->
+    <div class="client-panel" data-type="studio" data-games="pubg">
+      <div class="client-header">
+        <div>
+          <div class="client-name">GameBird</div>
+          <div class="client-role">EIC — In-game Director</div>
+        </div>
+        <div class="client-hours">27:38<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">PUBG Mobile</span>
+          <span class="game-tag highlight-tag" style="--accent:#ff2dff">Free Fire</span>
+          <span class="game-tag highlight-tag" style="--accent:#7b2fff">Valorant</span>
+          <span class="game-tag">FIFA</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/5y7nM_hqvbI" target="_blank">GameBird — PUBGM Tournament Final</a></span><span class="event-dur">4:11:20</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/nDRAj9Rwgs0" target="_blank">GameBird Spring Edition — Final</a></span><span class="event-dur">4:20:45</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/MHiYKbAY440" target="_blank">GameBird — Free Fire Tournament Final</a></span><span class="event-dur">3:20:35</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/-RLJpMRrO34" target="_blank">GameBird Ramadan Valorant — Final</a></span><span class="event-dur">2:06:49</span></div>
+          <div class="event-row"><span class="event-name">+ 13 additional qualifier sessions</span><span class="event-dur">~35h</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">17 Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:11%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESL -->
+    <div class="client-panel" data-type="remote" data-games="cs2">
+      <div class="client-header">
+        <div>
+          <div class="client-name">ESL</div>
+          <div class="client-role">Producer & In-game Director</div>
+        </div>
+        <div class="client-hours">14:04<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">CS:GO</span>
+          <span class="game-tag">IEM Road to Rio 2022</span>
+          <span class="game-tag">ESL Challenger Rotterdam</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/AeYgcTz1p4A" target="_blank">IEM Road to Rio — ROA Closed Qual. Day 1</a></span><span class="event-dur">3:12:43</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/YDh1eh7C01c" target="_blank">IEM Road to Rio — ROA Closed Qual. Day 2</a></span><span class="event-dur">2:58:37</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/fl36Sv6xM44" target="_blank">IEM Road to Rio 2022 Asia Qualifier</a></span><span class="event-dur">1:01:08</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/VS66FMNZoZ4" target="_blank">ESL Challenger Rotterdam EU — Day 1</a></span><span class="event-dur">2:49:15</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/WrKkEfG4VY8" target="_blank">ESL Challenger Rotterdam EU — Day 2</a></span><span class="event-dur">4:03:03</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">5 Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:6%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- blazestreaming / SaaStr -->
+    <div class="client-panel" data-type="arena" data-games="other">
+      <div class="client-header">
+        <div>
+          <div class="client-name">blazestreaming.com</div>
+          <div class="client-role">Producer — Corporate Conference</div>
+        </div>
+        <div class="client-hours">13:18<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">SaaStr AI Conference 2025</span>
+          <span class="game-tag">Summit Stage — Fiesta A</span>
+          <span class="game-tag">Enterprise Live Production</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/ynxpdo6_LBI" target="_blank">SaaStr 2025 Summit Stage — Day 1</a></span><span class="event-dur">4:12:24</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/2ocY_H2fJqU" target="_blank">SaaStr 2025 Summit Stage — Day 2</a></span><span class="event-dur">6:15:23</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/a0UfeIyts6U" target="_blank">SaaStr 2025 Summit Stage — Day 3</a></span><span class="event-dur">2:51:06</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">3 Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:5%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Galaxy Racers -->
+    <div class="client-panel" data-type="remote" data-games="pubg valorant">
+      <div class="client-header">
+        <div>
+          <div class="client-name">Galaxy Racers</div>
+          <div class="client-role">EIC — In-game Director</div>
+        </div>
+        <div class="client-hours">36:53<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">PUBG Mobile</span>
+          <span class="game-tag highlight-tag" style="--accent:#7b2fff">Valorant</span>
+          <span class="game-tag">Gamers Galaxy Pakistan</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/PJyNVvdyGEU" target="_blank">Gamers Galaxy PUBGM Finals — Day 1</a></span><span class="event-dur">4:28:30</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/P2swcw5hVkM" target="_blank">Gamers Galaxy PUBGM Finals — Day 2</a></span><span class="event-dur">4:56:35</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/f_3aqdMv66o" target="_blank">Gamers Galaxy Valorant — Semi-Finals</a></span><span class="event-dur">6:18:53</span></div>
+          <div class="event-row"><span class="event-name">+ 5 qualifier sessions</span><span class="event-dur">~21h</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">9 Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:15%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Red Bull EIC -->
+    <div class="client-panel" data-type="finals" data-games="valorant">
+      <div class="client-header">
+        <div>
+          <div class="client-name">Red Bull</div>
+          <div class="client-role">EIC — Campus Clutch Pakistan</div>
+        </div>
+        <div class="client-hours">4:48<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">Valorant</span>
+          <span class="game-tag">Red Bull Campus Clutch 2022</span>
+          <span class="game-tag">Pakistan National Finals</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/Lwa9hoosA2o" target="_blank">Red Bull Campus Clutch — PK National Finals</a></span><span class="event-dur">4:48:50</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">1 Session — National Final</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:2%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NGES -->
+    <div class="client-panel" data-type="studio" data-games="valorant">
+      <div class="client-header">
+        <div>
+          <div class="client-name">NGES</div>
+          <div class="client-role">EIC — Invitational</div>
+        </div>
+        <div class="client-hours">3:42<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">Valorant</span>
+          <span class="game-tag">New Year Invitational 2023</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/D2V3jhVx6q4" target="_blank">Valorant Invitational New Year Showmatch 2023</a></span><span class="event-dur">3:42:40</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">1 Session</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:1.5%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raptr.gg -->
+    <div class="client-panel" data-type="studio" data-games="other">
+      <div class="client-header">
+        <div>
+          <div class="client-name">Raptr.gg</div>
+          <div class="client-role">EIC + Producer</div>
+        </div>
+        <div class="client-hours">9:52<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">FIFA 23</span>
+          <span class="game-tag">BCP Fifa Fury Showdown</span>
+          <span class="game-tag">Islamabad · Lahore · Karachi</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/uYapxFjOiNY" target="_blank">BCP Fifa Fury Showdown — Islamabad</a></span><span class="event-dur">5:05:12</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/lViC4pgEaEg" target="_blank">BCP Fifa Fury Showdown — Lahore</a></span><span class="event-dur">2:53:57</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/n5PYw1MnUkE" target="_blank">BCP Fifa Fury Showdown — Karachi</a></span><span class="event-dur">1:53:12</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">3 City Tour Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:4%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vider.gg -->
+    <div class="client-panel" data-type="studio" data-games="cs2">
+      <div class="client-header">
+        <div>
+          <div class="client-name">Vider.gg</div>
+          <div class="client-role">EIC + Producer</div>
+        </div>
+        <div class="client-hours">3:09<span>Hours</span></div>
+      </div>
+      <div class="client-body">
+        <div class="client-games">
+          <span class="game-tag highlight-tag">CS2</span>
+          <span class="game-tag">ESEA League Season 48</span>
+          <span class="game-tag">EU Advanced Division</span>
+        </div>
+        <div class="client-events">
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/49OCyHMOqqE" target="_blank">ESEA S48 — Spirit Academy vs Entropiq</a></span><span class="event-dur">1:52:00</span></div>
+          <div class="event-row"><span class="event-name"><a href="https://youtu.be/yOtT3zGRuNA" target="_blank">ESEA S48 — 1WIN vs Forze YNG</a></span><span class="event-dur">1:17:00</span></div>
+        </div>
+        <div class="event-count-bar">
+          <span class="event-count-label">2 Sessions</span>
+          <div class="event-bar-track"><div class="event-bar-fill" style="width:1%"></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── VOD STREAM LOG ────────────────────────────────────────────────── -->
+<section id="streamlog">
+  <div class="section-label">Stream Archive</div>
+  <div class="section-title">Client VOD Log</div>
+  <div class="section-divider"></div>
+
+  <div class="streamlog-header-row fade-up">
+    <div class="streamlog-totals">
+      <div class="stotal"><strong>483:48</strong>Total Hours</div>
+      <div class="stotal"><strong>130+</strong>Streams</div>
+      <div class="stotal"><strong>13</strong>Clients</div>
+      <div class="stotal"><strong>6</strong>Game Titles</div>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:.6rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;">
+      Click any client to expand stream archive →
+    </div>
+  </div>
+
+  <div class="client-accordion fade-up" id="clientAccordion">
+
+    <!-- ── GARENA ──────────────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#ff6b35" data-client="garena">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">Garena</div>
+          <div class="acc-client-meta">
+            EIC · In-game Director
+            <span class="acc-game-pill">Free Fire</span>
+            <span class="acc-game-pill">45+ Sessions</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">243:13<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>Free Fire Pakistan League · Asia Championship · World Series · Soobai Series · Bomb Squad · Clan War</span><span>45 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/9jre-LHsU3s" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/9jre-LHsU3s/mqdefault.jpg" alt="FFPL IV Grand Final" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">5:12:20</span></div>
+              <div class="vod-info"><div class="vod-title">FFPL IV Grand Final</div><div class="vod-label">Free Fire Pakistan League</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/z1-fIuSdTt4" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/z1-fIuSdTt4/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:20:35</span></div>
+              <div class="vod-info"><div class="vod-title">Free Fire World Series 2022 Sentosa — Finals</div><div class="vod-label">FFWS 2022</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/9J_376N9uoo" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/9J_376N9uoo/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:03:55</span></div>
+              <div class="vod-info"><div class="vod-title">Free Fire World Series 2022 Sentosa — Play-Ins</div><div class="vod-label">FFWS 2022</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/AgHeWAg_lNQ" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/AgHeWAg_lNQ/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:23:15</span></div>
+              <div class="vod-info"><div class="vod-title">FFAC Finals — Free Fire Asia Championship</div><div class="vod-label">FFAC</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/6txHid0DBQg" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/6txHid0DBQg/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:57:50</span></div>
+              <div class="vod-info"><div class="vod-title">FFSS Grand Final — Free Fire Soobai Series</div><div class="vod-label">Soobai Series</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/xszoBsj3qWw" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/xszoBsj3qWw/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:38:53</span></div>
+              <div class="vod-info"><div class="vod-title">Bigo FFPL II Grand Final</div><div class="vod-label">FFPL Season II</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/VYBfOPLQEWo" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/VYBfOPLQEWo/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:47:59</span></div>
+              <div class="vod-info"><div class="vod-title">FFCC Grand Final — Campus Championship</div><div class="vod-label">Campus Championship</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/QUgxssLWDuo" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/QUgxssLWDuo/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:48:28</span></div>
+              <div class="vod-info"><div class="vod-title">GameBird FFPL III — Grand Final</div><div class="vod-label">FFPL Season III</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/7oxuhMhrniU" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/7oxuhMhrniU/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:04:00</span></div>
+              <div class="vod-info"><div class="vod-title">Bomb Squad — Day 1</div><div class="vod-label">Bomb Squad Series</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/ayq0C7AsfF8" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/ayq0C7AsfF8/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:54:57</span></div>
+              <div class="vod-info"><div class="vod-title">Clan War Season 3 — Final</div><div class="vod-label">Clan War</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/HBimI9gGOJc" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/HBimI9gGOJc/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:14:46</span></div>
+              <div class="vod-info"><div class="vod-title">FFEB SS2 Final — Day 5</div><div class="vod-label">FFEB Super Season 2</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/aWEZCCUNi-Y" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/aWEZCCUNi-Y/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:06:40</span></div>
+              <div class="vod-info"><div class="vod-title">Grand Final Battle of Cities 2021</div><div class="vod-label">BOC 2021</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── VIDERMEDIA / UBISOFT ────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#7b2fff" data-client="ubisoft">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">Vidermedia · Ubisoft</div>
+          <div class="acc-client-meta">
+            Producer · Arabic Broadcast
+            <span class="acc-game-pill">Rainbow 6 Siege</span>
+            <span class="acc-game-pill">8 Sessions</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">68:05<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>RE:L0:AD 2025 — Arabic Language Broadcast · Group Stages + Playoffs</span><span>8 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://bit.ly/blastreloadday1" target="_blank">
+              <div class="vod-thumb-wrap no-thumb"><span class="no-thumb-icon">🎮</span></div>
+              <div class="vod-info"><div class="vod-title">RE:L0:AD 2025 — Day 1 Group Stage</div><div class="vod-label">8:20:53 · Arabic Broadcast</div></div>
+            </a>
+            <a class="vod-card" href="https://bit.ly/blastreloadday2" target="_blank">
+              <div class="vod-thumb-wrap no-thumb"><span class="no-thumb-icon">🎮</span></div>
+              <div class="vod-info"><div class="vod-title">RE:L0:AD 2025 — Day 2 Group Stage</div><div class="vod-label">8:42:20 · Arabic Broadcast</div></div>
+            </a>
+            <a class="vod-card" href="https://bit.ly/blastreloadday3" target="_blank">
+              <div class="vod-thumb-wrap no-thumb"><span class="no-thumb-icon">🎮</span></div>
+              <div class="vod-info"><div class="vod-title">RE:L0:AD 2025 — Day 3 Group Stage</div><div class="vod-label">9:14:48 · Arabic Broadcast</div></div>
+            </a>
+            <a class="vod-card" href="https://bit.ly/blastreloadday4" target="_blank">
+              <div class="vod-thumb-wrap no-thumb"><span class="no-thumb-icon">🎮</span></div>
+              <div class="vod-info"><div class="vod-title">RE:L0:AD 2025 — Day 4 Group Stage</div><div class="vod-label">7:53:58 · Arabic Broadcast</div></div>
+            </a>
+            <a class="vod-card" href="https://bit.ly/blastreloadday5" target="_blank">
+              <div class="vod-thumb-wrap no-thumb"><span class="no-thumb-icon">🎮</span></div>
+              <div class="vod-info"><div class="vod-title">RE:L0:AD 2025 — Day 5 Group Stage</div><div class="vod-label">7:54:34 · Arabic Broadcast</div></div>
+            </a>
+            <a class="vod-card" href="https://bit.ly/blastreloadday6" target="_blank">
+              <div class="vod-thumb-wrap no-thumb"><span class="no-thumb-icon">🎮</span></div>
+              <div class="vod-info"><div class="vod-title">RE:L0:AD 2025 — Day 6 Playoffs</div><div class="vod-label">12:47:26 · Arabic Broadcast</div></div>
+            </a>
+            <a class="vod-card" href="https://bit.ly/blastreloadday7" target="_blank">
+              <div class="vod-thumb-wrap no-thumb"><span class="no-thumb-icon">🎮</span></div>
+              <div class="vod-info"><div class="vod-title">RE:L0:AD 2025 — Day 7 Playoffs</div><div class="vod-label">6:48:22 · Arabic Broadcast</div></div>
+            </a>
+            <a class="vod-card" href="https://bit.ly/blastreloadday8" target="_blank">
+              <div class="vod-thumb-wrap no-thumb"><span class="no-thumb-icon">🎮</span></div>
+              <div class="vod-info"><div class="vod-title">RE:L0:AD 2025 — Day 8 Playoffs</div><div class="vod-label">6:23:31 · Arabic Broadcast</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MYCO.IO ─────────────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#00f5ff" data-client="myco">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">myco.io</div>
+          <div class="acc-client-meta">
+            Producer
+            <span class="acc-game-pill">CS2</span>
+            <span class="acc-game-pill">4 Sessions</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">24:11<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>YaLLa Compass Qatar 2025 — Group Stages · Semi-Final · Grand Final</span><span>4 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/fx50YorHk6k" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/fx50YorHk6k/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">10:33:08</span></div>
+              <div class="vod-info"><div class="vod-title">YaLLa Compass Qatar 2025 — Grand Final</div><div class="vod-label">CS2 · Grand Final</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/Pt-ip5Jez8w" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/Pt-ip5Jez8w/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">5:58:53</span></div>
+              <div class="vod-info"><div class="vod-title">YaLLa Compass Qatar 2025 — Semi-Final BO3</div><div class="vod-label">CS2 · Semi-Final</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/TeSH_TM49tE" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/TeSH_TM49tE/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:22:33</span></div>
+              <div class="vod-info"><div class="vod-title">YaLLa Compass Qatar 2025 — Group Stage BO1</div><div class="vod-label">CS2 · Group Stage</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/3QzBHKg2IEs" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/3QzBHKg2IEs/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:17:18</span></div>
+              <div class="vod-info"><div class="vod-title">YaLLa Compass Qatar 2025 — Group Stage BO1</div><div class="vod-label">CS2 · Group Stage</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PUBG CONSOLE LEAGUE ─────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#f0b429" data-client="pcl">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">PUBG Console League</div>
+          <div class="acc-client-meta">
+            In-game Director
+            <span class="acc-game-pill">PUBG</span>
+            <span class="acc-game-pill">5 Sessions</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">18:24<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>PCL European Cup · PCL Americas Cup — Qualifier Rounds</span><span>5 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/xL0vRX6TVe0" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/xL0vRX6TVe0/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:54:21</span></div>
+              <div class="vod-info"><div class="vod-title">PCL European Cup — Day 1 Qualifiers</div><div class="vod-label">PUBG · European Cup</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/RmSTiNy3tPQ" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/RmSTiNy3tPQ/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:34:24</span></div>
+              <div class="vod-info"><div class="vod-title">PCL European Cup — Day 1 Qualifiers 2</div><div class="vod-label">PUBG · European Cup</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/UlOD-eQ3uMU" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/UlOD-eQ3uMU/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:01:08</span></div>
+              <div class="vod-info"><div class="vod-title">PCL European Cup — Day 2 Qualifiers</div><div class="vod-label">PUBG · European Cup</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/t-PC7XvOjrg" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/t-PC7XvOjrg/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:32:44</span></div>
+              <div class="vod-info"><div class="vod-title">PCL Americas Cup — Day 1 Qualifiers</div><div class="vod-label">PUBG · Americas Cup</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/jRt_C3uII2g" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/jRt_C3uII2g/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:22:20</span></div>
+              <div class="vod-info"><div class="vod-title">PCL Americas Cup — Day 2 Qualifiers</div><div class="vod-label">PUBG · Americas Cup</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ESL ────────────────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#00f5ff" data-client="esl">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">ESL</div>
+          <div class="acc-client-meta">
+            Producer · In-game Director
+            <span class="acc-game-pill">CS:GO</span>
+            <span class="acc-game-pill">5 Sessions</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">14:04<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>IEM Road to Rio 2022 · ESL Challenger Rotterdam EU Qualifiers</span><span>5 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/AeYgcTz1p4A" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/AeYgcTz1p4A/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:12:43</span></div>
+              <div class="vod-info"><div class="vod-title">IEM Road to Rio ROA — Closed Quals Day 1</div><div class="vod-label">CS:GO · IEM RtR 2022</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/YDh1eh7C01c" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/YDh1eh7C01c/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:58:37</span></div>
+              <div class="vod-info"><div class="vod-title">IEM Road to Rio ROA — Closed Quals Day 2</div><div class="vod-label">CS:GO · IEM RtR 2022</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/fl36Sv6xM44" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/fl36Sv6xM44/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">1:01:08</span></div>
+              <div class="vod-info"><div class="vod-title">IEM Road to Rio 2022 — Asia Closed Qualifier</div><div class="vod-label">CS:GO · IEM RtR 2022</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/VS66FMNZoZ4" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/VS66FMNZoZ4/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:49:15</span></div>
+              <div class="vod-info"><div class="vod-title">ESL Challenger Rotterdam EU — Closed Quals Day 1</div><div class="vod-label">CS:GO · Rotterdam</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/WrKkEfG4VY8" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/WrKkEfG4VY8/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:03:03</span></div>
+              <div class="vod-info"><div class="vod-title">ESL Challenger Rotterdam EU — Closed Quals Day 2</div><div class="vod-label">CS:GO · Rotterdam</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GALAXY RACERS ───────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#ff2dff" data-client="galaxy">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">Galaxy Racers</div>
+          <div class="acc-client-meta">
+            EIC · In-game Director
+            <span class="acc-game-pill">PUBG Mobile</span>
+            <span class="acc-game-pill">Valorant</span>
+            <span class="acc-game-pill">9 Sessions</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">36:53<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>Gamers Galaxy Pakistan — PUBG Mobile Finals · Valorant Semi-Finals + Quarters</span><span>9 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/PJyNVvdyGEU" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/PJyNVvdyGEU/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:28:30</span></div>
+              <div class="vod-info"><div class="vod-title">Gamers Galaxy Pakistan — PUBGM Finals Day 1</div><div class="vod-label">PUBG Mobile · Finals</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/P2swcw5hVkM" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/P2swcw5hVkM/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:56:35</span></div>
+              <div class="vod-info"><div class="vod-title">Gamers Galaxy Pakistan — PUBGM Finals Day 2</div><div class="vod-label">PUBG Mobile · Finals</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/tXfW-M_F1rY" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/tXfW-M_F1rY/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:56:15</span></div>
+              <div class="vod-info"><div class="vod-title">Gamers Galaxy PUBGM — Playoffs Group 1</div><div class="vod-label">PUBG Mobile · Playoffs</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/f_3aqdMv66o" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/f_3aqdMv66o/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">6:18:53</span></div>
+              <div class="vod-info"><div class="vod-title">Gamers Galaxy Pakistan — Valorant Semi-Finals</div><div class="vod-label">Valorant · Semi-Final</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/0cMVyuV8wHQ" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/0cMVyuV8wHQ/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:06:30</span></div>
+              <div class="vod-info"><div class="vod-title">Gamers Galaxy Valorant — QF1</div><div class="vod-label">Valorant · Quarter Final</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/5EsbpBDhzss" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/5EsbpBDhzss/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:20:14</span></div>
+              <div class="vod-info"><div class="vod-title">Gamers Galaxy Valorant — QF4</div><div class="vod-label">Valorant · Quarter Final</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GAMEBOARD ───────────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#f0b429" data-client="gamebird">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">GameBird</div>
+          <div class="acc-client-meta">
+            EIC · Producer · GFX Operator
+            <span class="acc-game-pill">PUBG Mobile</span>
+            <span class="acc-game-pill">Free Fire</span>
+            <span class="acc-game-pill">Valorant</span>
+            <span class="acc-game-pill">FIFA</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">44:02<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>PUBGM Tournament · Spring Edition · Ramadan Series · Free Fire Finals · Valorant · FIFA</span><span>17+ streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/5y7nM_hqvbI" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/5y7nM_hqvbI/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:11:20</span></div>
+              <div class="vod-info"><div class="vod-title">GameBird — PUBGM Tournament Final</div><div class="vod-label">PUBG Mobile · Final</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/nDRAj9Rwgs0" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/nDRAj9Rwgs0/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:20:45</span></div>
+              <div class="vod-info"><div class="vod-title">GameBird Spring Edition — Final</div><div class="vod-label">PUBG Mobile · Spring Edition</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/jLA3aBa0Pz0" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/jLA3aBa0Pz0/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:59:00</span></div>
+              <div class="vod-info"><div class="vod-title">PUBGM Invitational Showmatch</div><div class="vod-label">PUBG Mobile · Invitational</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/MHiYKbAY440" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/MHiYKbAY440/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:20:35</span></div>
+              <div class="vod-info"><div class="vod-title">GameBird — Free Fire Tournament Final</div><div class="vod-label">Free Fire · Final</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/5vD_C1txpbg" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/5vD_C1txpbg/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:53:56</span></div>
+              <div class="vod-info"><div class="vod-title">Free Fire Ramadan Edition — Finals</div><div class="vod-label">Free Fire · Ramadan Series</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/-RLJpMRrO34" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/-RLJpMRrO34/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:06:49</span></div>
+              <div class="vod-info"><div class="vod-title">GameBird Ramadan Valorant — Final</div><div class="vod-label">Valorant · Final</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/O2Fa37Af_jU" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/O2Fa37Af_jU/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">1:01:15</span></div>
+              <div class="vod-info"><div class="vod-title">Ramadan Edition — FIFA League Grand Final</div><div class="vod-label">FIFA 23 · Final</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BLAZESTREAMING / SAAS TR ─────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#00f5ff" data-client="blaze">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">blazestreaming.com</div>
+          <div class="acc-client-meta">
+            Producer · Corporate Conference
+            <span class="acc-game-pill">SaaStr AI 2025</span>
+            <span class="acc-game-pill">3 Sessions</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">13:18<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>SaaStr 2025 — Summit Stage Fiesta A · Enterprise Live Conference Production</span><span>3 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/ynxpdo6_LBI" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/ynxpdo6_LBI/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:12:24</span></div>
+              <div class="vod-info"><div class="vod-title">SaaStr 2025 Summit Stage — Fiesta A — Day 1</div><div class="vod-label">SaaStr AI Conference</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/2ocY_H2fJqU" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/2ocY_H2fJqU/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">6:15:23</span></div>
+              <div class="vod-info"><div class="vod-title">SaaStr 2025 Summit Stage — Fiesta A — Day 2</div><div class="vod-label">SaaStr AI Conference</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/a0UfeIyts6U" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/a0UfeIyts6U/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:51:06</span></div>
+              <div class="vod-info"><div class="vod-title">SaaStr 2025 Summit Stage — Fiesta A — Day 3</div><div class="vod-label">SaaStr AI Conference</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RED BULL ────────────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#ff4040" data-client="redbull">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">Red Bull</div>
+          <div class="acc-client-meta">
+            EIC · Campus Clutch Pakistan
+            <span class="acc-game-pill">Valorant</span>
+            <span class="acc-game-pill">National Finals</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">4:48<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>Red Bull Campus Clutch 2022 — Pakistan National Finals</span><span>1 stream</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/Lwa9hoosA2o" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/Lwa9hoosA2o/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">4:48:50</span></div>
+              <div class="vod-info"><div class="vod-title">Red Bull Campus Clutch — Pakistan National Finals 2022</div><div class="vod-label">Valorant · National Final</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RAPTR.GG ─────────────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#f0b429" data-client="raptr">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">Raptr.gg</div>
+          <div class="acc-client-meta">
+            EIC + Producer · City Tour
+            <span class="acc-game-pill">FIFA 23</span>
+            <span class="acc-game-pill">3 Cities</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">9:52<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>BCP FIFA Fury Showdown — Islamabad · Lahore · Karachi</span><span>3 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/uYapxFjOiNY" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/uYapxFjOiNY/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">5:05:12</span></div>
+              <div class="vod-info"><div class="vod-title">BCP FIFA Fury Showdown — Islamabad</div><div class="vod-label">FIFA 23 · City Tour</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/lViC4pgEaEg" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/lViC4pgEaEg/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">2:53:57</span></div>
+              <div class="vod-info"><div class="vod-title">BCP FIFA Fury Showdown — Lahore</div><div class="vod-label">FIFA 23 · City Tour</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/n5PYw1MnUkE" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/n5PYw1MnUkE/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">1:53:12</span></div>
+              <div class="vod-info"><div class="vod-title">BCP FIFA Fury Showdown — Karachi</div><div class="vod-label">FIFA 23 · City Tour</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── VIDER.GG ────────────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#00f5ff" data-client="vidergg">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">Vider.gg</div>
+          <div class="acc-client-meta">
+            EIC + Producer
+            <span class="acc-game-pill">CS2</span>
+            <span class="acc-game-pill">ESEA League S48</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">3:09<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>ESEA League Season 48 — EU Advanced Division</span><span>2 streams</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/49OCyHMOqqE" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/49OCyHMOqqE/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">1:52:00</span></div>
+              <div class="vod-info"><div class="vod-title">ESEA S48 Advance EU — Spirit Academy vs Entropiq</div><div class="vod-label">CS2 · ESEA League</div></div>
+            </a>
+            <a class="vod-card" href="https://youtu.be/yOtT3zGRuNA" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/yOtT3zGRuNA/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">1:17:00</span></div>
+              <div class="vod-info"><div class="vod-title">ESEA S48 Advance EU — 1WIN vs Forze YNG</div><div class="vod-label">CS2 · ESEA League</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NGES ────────────────────────────────────────────── -->
+    <div class="acc-item" style="--acc-color:#7b2fff" data-client="nges">
+      <button class="acc-trigger" onclick="toggleAcc(this)">
+        <div class="acc-client-info">
+          <div class="acc-client-name">NGES</div>
+          <div class="acc-client-meta">
+            EIC · New Year Invitational
+            <span class="acc-game-pill">Valorant</span>
+          </div>
+        </div>
+        <div class="acc-hours-badge">3:42<small>Hours</small></div>
+        <div class="acc-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </button>
+      <div class="acc-body">
+        <div class="acc-inner">
+          <div class="acc-inner-header"><span>Valorant Invitational New Year Showmatch 2023</span><span>1 stream</span></div>
+          <div class="vod-grid">
+            <a class="vod-card" href="https://youtu.be/D2V3jhVx6q4" target="_blank">
+              <div class="vod-thumb-wrap"><img class="vod-thumb" src="https://img.youtube.com/vi/D2V3jhVx6q4/mqdefault.jpg" alt="" loading="lazy"><div class="vod-play-overlay"><div class="vod-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div><span class="vod-dur-badge">3:42:40</span></div>
+              <div class="vod-info"><div class="vod-title">Valorant Invitational New Year Showmatch | 2023 | NGES</div><div class="vod-label">Valorant · Invitational</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── SKILLS ───────────────────────────────────────────────────────── -->
+<section id="skills">
+  <div class="section-label">Expertise</div>
+  <div class="section-title">Technical Arsenal</div>
+  <div class="section-divider"></div>
+
+  <div class="skills-grid fade-up">
+    <div class="skill-card">
+      <span class="skill-icon">🎥</span>
+      <div class="skill-name">Live Production</div>
+      <div class="skill-desc">vMix, OBS, Wirecast. Multi-cam switching, replay systems, graphics integration, and real-time mixing at broadcast quality.</div>
+      <div class="skill-meter"><div class="skill-meter-fill" style="width:97%"></div></div>
+    </div>
+    <div class="skill-card">
+      <span class="skill-icon">🌐</span>
+      <div class="skill-name">Streaming Protocols</div>
+      <div class="skill-desc">SRT, RTMP, HLS, NDI, Dante. Protocol-level understanding of stream ingest, transcoding, distribution, and latency tuning.</div>
+      <div class="skill-meter"><div class="skill-meter-fill" style="width:95%"></div></div>
+    </div>
+    <div class="skill-card">
+      <span class="skill-icon">☁️</span>
+      <div class="skill-name">Cloud Infrastructure</div>
+      <div class="skill-desc">AWS MediaConnect, G4/G5 GPU instances, EC2 production environments. Scalable, redundant, cost-optimised cloud pipelines.</div>
+      <div class="skill-meter"><div class="skill-meter-fill" style="width:90%"></div></div>
+    </div>
+    <div class="skill-card">
+      <span class="skill-icon">🧠</span>
+      <div class="skill-name">Network Engineering</div>
+      <div class="skill-desc">MikroTik routing, multi-ISP bonding, VLAN segmentation, QoS, LANCache, and failover topologies for mission-critical streams.</div>
+      <div class="skill-meter"><div class="skill-meter-fill" style="width:92%"></div></div>
+    </div>
+    <div class="skill-card">
+      <span class="skill-icon">🎮</span>
+      <div class="skill-name">Esports Production</div>
+      <div class="skill-desc">CS2, Tekken, PUBG event production. Observer control, spectator tooling, tournament overlays, and broadcast directing.</div>
+      <div class="skill-meter"><div class="skill-meter-fill" style="width:98%"></div></div>
+    </div>
+    <div class="skill-card">
+      <span class="skill-icon">🖥️</span>
+      <div class="skill-name">Signal Flow & Hardware</div>
+      <div class="skill-desc">Blackmagic Design, ATEM switchers, capture cards, SDI/HDMI routing, frame synchronisers, and AV signal chain design.</div>
+      <div class="skill-meter"><div class="skill-meter-fill" style="width:93%"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SERVICES ─────────────────────────────────────────────────────── -->
+<section id="services">
+  <div class="section-label">Services</div>
+  <div class="section-title">What I Deliver</div>
+  <div class="section-divider"></div>
+
+  <div class="services-list fade-up">
+    <div class="service-row">
+      <div class="service-num">01</div>
+      <div>
+        <div class="service-name">Live Event Streaming Setup</div>
+        <div class="service-sub">End-to-end encoding, ingest, delivery architecture for corporate and entertainment events</div>
+      </div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-row">
+      <div class="service-num">02</div>
+      <div>
+        <div class="service-name">Remote Broadcast Solutions</div>
+        <div class="service-sub">Cloud GPU production environments, SRT pipelines, distributed crew workflows</div>
+      </div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-row">
+      <div class="service-num">03</div>
+      <div>
+        <div class="service-name">Esports Tournament Production</div>
+        <div class="service-sub">Full LAN production: multi-cam, observer, overlay systems, live broadcast & VOD</div>
+      </div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-row">
+      <div class="service-num">04</div>
+      <div>
+        <div class="service-name">Streaming Infrastructure Consulting</div>
+        <div class="service-sub">Architecture review, capacity planning, vendor selection, and cost optimisation</div>
+      </div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-row">
+      <div class="service-num">05</div>
+      <div>
+        <div class="service-name">Network Optimisation for Live Streaming</div>
+        <div class="service-sub">MikroTik design, multi-ISP failover, QoS tuning for broadcast-grade reliability</div>
+      </div>
+      <div class="service-arrow">→</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TOOLS ────────────────────────────────────────────────────────── -->
+<section id="tools">
+  <div class="section-label">Tech Stack</div>
+  <div class="section-title">Tools of the Trade</div>
+  <div class="section-divider"></div>
+
+  <div class="tools-grid fade-up">
+    <div class="tool-pill"><span class="tool-dot"></span>vMix</div>
+    <div class="tool-pill"><span class="tool-dot"></span>OBS Studio</div>
+    <div class="tool-pill"><span class="tool-dot purple"></span>AWS MediaConnect</div>
+    <div class="tool-pill"><span class="tool-dot purple"></span>AWS EC2 G4/G5</div>
+    <div class="tool-pill"><span class="tool-dot"></span>Blackmagic ATEM</div>
+    <div class="tool-pill"><span class="tool-dot"></span>Blackmagic Design</div>
+    <div class="tool-pill"><span class="tool-dot purple"></span>MikroTik RouterOS</div>
+    <div class="tool-pill"><span class="tool-dot"></span>SRT Protocol</div>
+    <div class="tool-pill"><span class="tool-dot"></span>RTMP / HLS</div>
+    <div class="tool-pill"><span class="tool-dot"></span>NDI</div>
+    <div class="tool-pill"><span class="tool-dot"></span>Dante Audio</div>
+    <div class="tool-pill"><span class="tool-dot purple"></span>NVIDIA GPU</div>
+    <div class="tool-pill"><span class="tool-dot purple"></span>LANCache</div>
+    <div class="tool-pill"><span class="tool-dot"></span>SCTE-35</div>
+    <div class="tool-pill"><span class="tool-dot"></span>WireGuard VPN</div>
+    <div class="tool-pill"><span class="tool-dot purple"></span>ATEM Software Control</div>
+  </div>
+</section>
+
+<!-- ── TESTIMONIALS ─────────────────────────────────────────────────── -->
+<section id="testimonials">
+  <div class="section-label">Credibility</div>
+  <div class="section-title">Trusted By</div>
+  <div class="section-divider"></div>
+
+  <div class="testi-grid fade-up">
+    <div class="testi-card">
+      <p class="testi-quote">
+        "Delivered a flawless multi-platform broadcast for our flagship cricket coverage. The redundancy systems he built meant we never had a moment of downtime — even during peak concurrent load."
+      </p>
+      <div class="testi-author">
+        <div class="testi-avatar">TM</div>
+        <div>
+          <div class="testi-name">Technical Director</div>
+          <div class="testi-org">Major Pakistani Broadcaster</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <p class="testi-quote">
+        "CTRL POINT looked and felt like a Tier-1 global esports broadcast. The production quality set a new standard for what's possible in Pakistan's esports scene."
+      </p>
+      <div class="testi-author">
+        <div class="testi-avatar">EO</div>
+        <div>
+          <div class="testi-name">Event Organiser</div>
+          <div class="testi-org">CTRL POINT — CS2 LAN</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <p class="testi-quote">
+        "The network infrastructure at Arcadium is genuinely world-class. Sub-millisecond LAN, rock-solid ISP failover, and a stream setup that any content creator would envy."
+      </p>
+      <div class="testi-author">
+        <div class="testi-avatar">CP</div>
+        <div>
+          <div class="testi-name">Competitive Player</div>
+          <div class="testi-org">Arcadium by ViderGG</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CONTACT ──────────────────────────────────────────────────────── -->
+<section id="contact">
+  <div class="section-label" style="justify-content:center">Contact</div>
+  <div class="contact-tagline">Let's build something <span>broadcast-ready.</span></div>
+  <p class="contact-sub">One of Pakistan's leading live production specialists</p>
+
+  <div class="contact-links">
+    <a class="contact-link" href="mailto:hello@vidergg.com">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,4 12,13 22,4"/></svg>
+      hello@vidergg.com
+    </a>
+    <a class="contact-link" href="https://wa.me/923001234567" target="_blank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+      WhatsApp
+    </a>
+    <a class="contact-link" href="https://linkedin.com" target="_blank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+      LinkedIn
+    </a>
+  </div>
+
+  <a href="mailto:hello@vidergg.com" class="btn btn-primary" style="margin:0 auto; display:inline-flex">
+    Start a Project
+  </a>
+</section>
+
+<!-- ── FOOTER ───────────────────────────────────────────────────────── -->
+<footer>
+  <div class="footer-logo">ViderGG // Live Production // Karachi</div>
+  <div class="footer-copy">© 2025 — Technical Producer & Live Stream Engineer — All rights reserved</div>
+</footer>
+
+<!-- ── SCRIPTS ──────────────────────────────────────────────────────── -->
+<script>
+/* ── Waveform animation (hero) ─────────────────────────────────── */
+const waveCanvas = document.getElementById('waveCanvas');
+const wctx = waveCanvas.getContext('2d');
+let waveTime = 0;
+
+function resizeWave() {
+  waveCanvas.width = window.innerWidth;
+  waveCanvas.height = 200;
+}
+resizeWave();
+window.addEventListener('resize', resizeWave);
+
+function drawWave() {
+  wctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+  const w = waveCanvas.width, h = waveCanvas.height;
+
+  for (let layer = 0; layer < 3; layer++) {
+    const amp = [30, 18, 10][layer];
+    const freq = [0.006, 0.01, 0.018][layer];
+    const speed = [0.03, 0.05, 0.08][layer];
+    const alpha = [0.5, 0.3, 0.15][layer];
+    const color = layer === 0 ? `rgba(0,245,255,${alpha})` : `rgba(123,47,255,${alpha})`;
+
+    wctx.beginPath();
+    wctx.moveTo(0, h);
+    for (let x = 0; x <= w; x++) {
+      const y = h - 20 - amp * Math.sin(x * freq + waveTime * speed + layer * 1.2)
+                - amp * 0.5 * Math.sin(x * freq * 2 + waveTime * speed * 1.5);
+      x === 0 ? wctx.moveTo(x, y) : wctx.lineTo(x, y);
+    }
+    wctx.lineTo(w, h); wctx.closePath();
+
+    const grad = wctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, layer === 0 ? `rgba(0,245,255,${alpha})` : `rgba(123,47,255,${alpha})`);
+    grad.addColorStop(1, 'transparent');
+    wctx.fillStyle = grad;
+    wctx.fill();
+
+    wctx.beginPath();
+    for (let x = 0; x <= w; x++) {
+      const y = h - 20 - amp * Math.sin(x * freq + waveTime * speed + layer * 1.2)
+                - amp * 0.5 * Math.sin(x * freq * 2 + waveTime * speed * 1.5);
+      x === 0 ? wctx.moveTo(x, y) : wctx.lineTo(x, y);
+    }
+    wctx.strokeStyle = color;
+    wctx.lineWidth = layer === 0 ? 1.5 : 1;
+    wctx.stroke();
+  }
+  waveTime++;
+  requestAnimationFrame(drawWave);
+}
+drawWave();
+
+/* ── Bitrate graph ─────────────────────────────────────────────── */
+const bCanvas = document.getElementById('bitrateCanvas');
+const bctx = bCanvas.getContext('2d');
+const bitrateData = [];
+const MAX_POINTS = 80;
+let baseRate = 8000;
+
+function resizeBitrate() {
+  bCanvas.width = bCanvas.offsetWidth * window.devicePixelRatio;
+  bCanvas.height = 80 * window.devicePixelRatio;
+  bctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+resizeBitrate();
+
+function updateBitrate() {
+  baseRate += (Math.random() - 0.5) * 400;
+  baseRate = Math.max(6000, Math.min(12000, baseRate));
+  const spike = Math.random() > 0.95 ? 2000 : 0;
+  bitrateData.push(baseRate + spike);
+  if (bitrateData.length > MAX_POINTS) bitrateData.shift();
+
+  const w = bCanvas.offsetWidth, h = 80;
+  bctx.clearRect(0, 0, w, h);
+
+  const min = 4000, max = 14000;
+  const pts = bitrateData.map((v, i) => ({
+    x: (i / (MAX_POINTS - 1)) * w,
+    y: h - ((v - min) / (max - min)) * (h - 10) - 5
+  }));
+
+  if (pts.length < 2) return;
+
+  bctx.beginPath();
+  bctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    const cp = { x: (pts[i-1].x + pts[i].x) / 2, y: (pts[i-1].y + pts[i].y) / 2 };
+    bctx.quadraticCurveTo(pts[i-1].x, pts[i-1].y, cp.x, cp.y);
+  }
+  bctx.lineTo(pts[pts.length-1].x, pts[pts.length-1].y);
+  bctx.lineTo(w, h); bctx.lineTo(0, h); bctx.closePath();
+
+  const grad = bctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, 'rgba(0,245,255,0.2)');
+  grad.addColorStop(1, 'rgba(0,245,255,0)');
+  bctx.fillStyle = grad; bctx.fill();
+
+  bctx.beginPath();
+  bctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    const cp = { x: (pts[i-1].x + pts[i].x) / 2, y: (pts[i-1].y + pts[i].y) / 2 };
+    bctx.quadraticCurveTo(pts[i-1].x, pts[i-1].y, cp.x, cp.y);
+  }
+  bctx.lineTo(pts[pts.length-1].x, pts[pts.length-1].y);
+  bctx.strokeStyle = '#00f5ff'; bctx.lineWidth = 1.5; bctx.stroke();
+
+  // Grid lines
+  bctx.strokeStyle = 'rgba(0,245,255,0.06)'; bctx.lineWidth = 1;
+  [0.25, 0.5, 0.75].forEach(t => {
+    const y = h * t;
+    bctx.beginPath(); bctx.moveTo(0, y); bctx.lineTo(w, y); bctx.stroke();
+  });
+
+  document.getElementById('bitrateVal').textContent =
+    Math.round(baseRate).toLocaleString() + ' kbps';
+}
+
+for (let i = 0; i < MAX_POINTS; i++) updateBitrate();
+setInterval(updateBitrate, 120);
+window.addEventListener('resize', resizeBitrate);
+
+/* ── Scroll fade-in ────────────────────────────────────────────── */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), i * 80);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+/* ── Parallax grid on mouse ────────────────────────────────────── */
+document.addEventListener('mousemove', (e) => {
+  const x = (e.clientX / window.innerWidth - 0.5) * 20;
+  const y = (e.clientY / window.innerHeight - 0.5) * 20;
+  const grid = document.querySelector('.hero-grid');
+  if (grid) grid.style.transform = `translate(${x}px, ${y}px)`;
+});
+
+/* ── Accordion toggle ──────────────────────────────────────────── */
+function toggleAcc(btn) {
+  const item = btn.closest('.acc-item');
+  const isOpen = item.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.acc-item.open').forEach(el => el.classList.remove('open'));
+  // Open clicked if it was closed
+  if (!isOpen) item.classList.add('open');
+}
+
+/* ── Broadcast filter ──────────────────────────────────────────── */
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filter = btn.dataset.filter;
+    document.querySelectorAll('.client-panel').forEach(panel => {
+      if (filter === 'all') {
+        panel.classList.remove('hidden');
+      } else {
+        const games = panel.dataset.games || '';
+        panel.classList.toggle('hidden', !games.split(' ').includes(filter));
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>
